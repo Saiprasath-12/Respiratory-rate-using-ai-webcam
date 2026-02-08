@@ -16,6 +16,7 @@ const statusInfo: Record<RRStatus, { icon: React.ElementType, className: string,
 
 export default function InsightsPanel({ insight, status }: InsightsPanelProps) {
   const { icon: Icon, className, title } = statusInfo[status];
+  const [statusPrefix, statusText] = title.split(': ');
 
   return (
     <Card>
@@ -27,7 +28,9 @@ export default function InsightsPanel({ insight, status }: InsightsPanelProps) {
         <div className="flex items-start gap-4 rounded-lg border p-4">
           <Icon className={cn("mt-1 h-5 w-5 flex-shrink-0", className)} />
           <div className="flex-1">
-            <p className={cn("font-semibold", className)}>{title}</p>
+            <p className={cn("font-semibold")}>
+              {statusPrefix}: <span className={className}>{statusText}</span>
+            </p>
             <p className="text-sm text-muted-foreground">
               {insight}
             </p>

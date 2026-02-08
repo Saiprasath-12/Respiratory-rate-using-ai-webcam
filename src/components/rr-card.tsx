@@ -30,8 +30,20 @@ export default function RRCard({ rr, confidence, status }: RRCardProps) {
             {rr > 0 ? rr : '--'}
           </p>
         </div>
-        <p className="text-sm text-muted-foreground">
-          {rr > 0 ? `${status} | ${confidence.toFixed(0)}% confidence` : 'Awaiting data...'}
+        <p className="text-sm">
+          {rr > 0 ? (
+            <>
+              <span className={cn('font-semibold', statusStyles[status])}>
+                {status}
+              </span>
+              <span className="text-muted-foreground">
+                {' '}
+                | {confidence.toFixed(0)}% confidence
+              </span>
+            </>
+          ) : (
+            <span className="text-muted-foreground">Awaiting data...</span>
+          )}
         </p>
         <p className="text-xs text-muted-foreground font-headline">breaths/min</p>
       </CardContent>
