@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { getEnsembledRR } from '@/app/actions';
-import type { RRDataPoint, RRStatus } from '@/lib/types';
+import type { RRDataPoint, RRStatus, VideoStatus } from '@/lib/types';
 import VideoPanel from '@/components/video-panel';
 import RRCard from '@/components/rr-card';
 import TrendGraph from '@/components/trend-graph';
@@ -20,11 +20,42 @@ const createInitialHistory = (): RRDataPoint[] => {
 
 export default function Dashboard() {
   const [rrHistory, setRrHistory] = useState<RRDataPoint[]>(createInitialHistory);
+  const [videoStatus, setVideoStatus] = useState<VideoStatus>('ok');
   const { toast } = useToast();
   const lastToastTime = useRef<number>(0);
 
   useEffect(() => {
+    // This effect will simulate 'no_person' and 'low_signal'
+    const videoStatusInterval = setInterval(() => {
+      // Don't change status if camera is already off
+      if (videoStatus === 'no_camera') {
+        clearInterval(videoStatusInterval);
+        return;
+      }
+
+      const statuses: VideoStatus[] = ['ok', 'ok', 'ok', 'ok', 'no_person', 'low_signal'];
+      const randomStatus = statuses[Math.floor(Math.random() * statuses.length)];
+      setVideoStatus(randomStatus);
+    }, 5000); // Change every 5 seconds
+
+    return () => clearInterval(videoStatusInterval);
+  }, [videoStatus]);
+
+
+  useEffect(() => {
     const interval = setInterval(async () => {
+      if (videoStatus !== 'ok') {
+         if (rrHistory[rrHistory.length - 1].rr !== 0) {
+            const zeroDataPoint: RRDataPoint = {
+              timestamp: Date.now(),
+              rr: 0,
+              confidence: 0,
+            };
+            setRrHistory(prev => [...prev.slice(-59), zeroDataPoint]);
+        }
+        return;
+      }
+      
       // 1. Simulate inputs for RR estimation
       const opticalFlowRR = 16 + (Math.random() - 0.5) * 8; // Range: 12-20
       const deepLearningRR = opticalFlowRR + (Math.random() - 0.5) * 4;
@@ -48,10 +79,33 @@ export default function Dashboard() {
     }, 1500); // Update every 1.5 seconds for a smoother demo
 
     return () => clearInterval(interval);
-  }, []);
+  }, [videoStatus, rrHistory]);
 
   const { currentData, status, insight } = useMemo(() => {
     const currentData = rrHistory[rrHistory.length - 1];
+
+    if (videoStatus === 'no_camera') {
+        return {
+            currentData: { rr: 0, confidence: 0 },
+            status: 'Normal' as RRStatus,
+            insight: 'Camera not detected. Please check your connection and browser permissions.',
+        };
+    }
+    if (videoStatus === 'no_person') {
+        return {
+            currentData: { rr: 0, confidence: 0 },
+            status: 'Normal' as RRStatus,
+            insight: 'No patient detected. Please ensure the patient is in front of the camera.',
+        };
+    }
+    if (videoStatus === 'low_signal') {
+        return {
+            currentData: { rr: 0, confidence: 0 },
+            status: 'Watch' as RRStatus,
+            insight: 'Signal is weak, unable to get a reliable reading. Adjusting sensor.',
+        };
+    }
+
     if (!currentData || currentData.rr === 0) {
       return {
         currentData: { rr: 0, confidence: 0 },
@@ -83,7 +137,7 @@ export default function Dashboard() {
     }
 
     return { currentData, status, insight };
-  }, [rrHistory]);
+  }, [rrHistory, videoStatus]);
 
   useEffect(() => {
     const now = Date.now();
@@ -101,11 +155,12 @@ export default function Dashboard() {
     <div className="grid h-full gap-4 p-4 md:gap-8 md:p-6 lg:grid-cols-3">
       <div className="grid auto-rows-max gap-4 md:gap-8 lg:col-span-2">
         <div className="grid gap-4 sm:grid-cols-2 md:gap-8">
-          <VideoPanel />
+          <VideoPanel status={videoStatus} setStatus={setVideoStatus} />
           <RRCard
             rr={currentData.rr}
             confidence={currentData.confidence}
             status={status}
+            videoStatus={videoStatus}
           />
         </div>
         <TrendGraph data={rrHistory} />
