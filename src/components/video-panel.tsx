@@ -37,13 +37,6 @@ export default function VideoPanel() {
         canvas.height = vh;
         const ctx = canvas.getContext('2d');
         if (ctx) {
-          // Face blur simulation
-          const faceX = vw * 0.4, faceY = vh * 0.15, faceW = vw * 0.2, faceH = vh * 0.25;
-          ctx.filter = 'blur(16px)';
-          ctx.fillStyle = '#E6F3FF'; // Use background color for a subtle effect
-          ctx.fillRect(faceX, faceY, faceW, faceH);
-          ctx.filter = 'none';
-
           // Chest ROI simulation
           const chestX = vw * 0.3, chestY = vh * 0.45, chestW = vw * 0.4, chestH = vh * 0.4;
           ctx.strokeStyle = 'hsl(var(--primary))';
